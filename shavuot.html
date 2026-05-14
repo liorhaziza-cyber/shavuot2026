@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מרחב שבועות דיגיטלי - כיתה ז'</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Rubik', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            light: '#f0fdf4',
+                            DEFAULT: '#22c55e',
+                            dark: '#15803d',
+                        },
+                        wheat: {
+                            light: '#fef3c7',
+                            DEFAULT: '#f59e0b',
+                            dark: '#b45309',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        .fade-in {
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
+        }
+        .hover-lift {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .hover-lift:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .emoji-icon {
+            font-size: 2.5rem;
+            line-height: 1;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Data ---
+        const holidayNames = [
+            { id: 1, name: "חג השבועות", icon: "🌾", desc: "השם המוכר ביותר. מציין את שבעת השבועות (49 ימים) שסופרים מפסח ועד לחג זה (ספירת העומר).", verse: "״וְחַג שָׁבֻעֹת תַּעֲשֶׂה לְךָ בִּכּוּרֵי קְצִיר חִטִּים...״ (שמות ל״ד)", example: "כמו ספירה לאחור לקראת אירוע ענק ומרגש בחיים שלנו." },
+            { id: 2, name: "חג מתן תורה", icon: "📜", desc: "ביום זה, על פי המסורת, ניתנה התורה לעם ישראל בהר סיני. זהו יום של ברית וחיבור בין העם לבין התורה.", verse: "״בַּיּוֹם הַזֶּה בָּאוּ מִדְבַּר סִינָי... וַיִּחַן שָׁם יִשְׂרָאֵל נֶגֶד הָהָר.״ (שמות י״ט)", example: "כמו לקבל את ה'חוקה' או ספר ההוראות של העם שלנו, שמעצב את הערכים שלנו עד היום." },
+            { id: 3, name: "חג הקציר", icon: "🚜", desc: "שם חקלאי. החג חל בתקופה שבה מתחילים לקצור את החיטה, שהיא המזון הבסיסי והחשוב ביותר.", verse: "״וְחַג הַקָּצִיר בִּכּוּרֵי מַעֲשֶׂיךָ אֲשֶׁר תִּזְרַע בַּשָּׂדֶה...״ (שמות כ״ג)", example: "דמיינו את ההקלה והשמחה של חקלאי שרואה פרי לעמלו אחרי חודשים של השקעה." },
+            { id: 4, name: "יום הביכורים", icon: "🧺", desc: "בחג זה היו מתחילים להביא את הפירות הראשונים (הביכורים) משבעת המינים לבית המקדש בירושלים כהודיה.", verse: "״וּבְיוֹם הַבִּכּוּרִים, בְּהַקְרִיבְכֶם מִנְחָה חֲדָשָׁה לַה'...״ (במדבר כ״ח)", example: "כמו לשתף את הדבר הראשון והכי טוב שהצלחתם ליצור עם אנשים אחרים מתוך הכרת תודה." },
+            { id: 5, name: "עצרת", icon: "🛑", desc: "שם שניתן על ידי חז״ל (חכמינו זכרונם לברכה). המשמעות היא עצירה וסיום - שבועות נחשב לסיום התהליך שהתחיל ביציאת מצרים בפסח.", verse: "(שם מדברי חכמים בתלמוד, ולא מופיע במפורש בתורה כשם של שבועות)", example: "מסיבת הסיום הגדולה של תהליך ארוך (כמו מסיבת סיום שנת הלימודים)." }
+        ];
+
+        const customs = [
+            { title: "אכילת מאכלי חלב", icon: "🧀", origin: "ישנן סיבות רבות: אחת מהן היא שהתורה נמשלה לחלב ('דבש וחלב תחת לשונך'). סיבה אחרת היא שכשבני ישראל קיבלו את התורה, הם קיבלו את חוקי הכשרות ועדיין לא יכלו לאכול בשר כי הכלים לא היו כשרים, אז אכלו חלב.", question: "איזה מאכל חלבי (או תחליף טבעוני) הוא ה'מאסט' שלכם בשולחן החג? למה?" },
+            { title: "קישוט בירק ופרחים", icon: "🌸", origin: "מנהג לקשט את הבית ובית הכנסת בענפים, עלים ופרחים. המקור הוא באגדה המספרת שהר סיני, שהיה במדבר יבש, לבלב והתכסה בפרחים לקראת מתן תורה.", question: "אם הייתם יכולים לקשט את הכיתה שלכם בפרח שמסמל משהו, איזה פרח וצבע הייתם בוחרים?" },
+            { title: "תיקון ליל שבועות", icon: "🦉", origin: "נשארים ערים כל הלילה ולומדים תורה! המדרש מספר שבני ישראל ישנו עמוק בבוקר מתן תורה, ומשה היה צריך להעיר אותם. כ'תיקון' (פיצוי) על כך, אנו נשארים ערים כל הלילה מצפים ומלמדים.", question: "אם הייתם צריכים להישאר ערים כל הלילה וללמוד נושא אחד שמרתק אתכם (לאו דווקא לימודים רגילים), מה זה היה?" },
+            { title: "קריאת מגילת רות", icon: "📖", origin: "מגילה מרגשת על רות המואבייה, שהצטרפה לעם ישראל מתוך מסירות נאמנה. קוראים אותה כי הסיפור מתרחש בימי קציר החיטים, וכי רות היא סבתא-רבתא של דוד המלך (שעל פי המסורת נולד ונפטר בשבועות).", question: "סיפורה של רות מדבר על חברות ונאמנות ('באשר תלכי אלך'). מי החבר/ה שתמיד עומד/ת לצדכם?" },
+            { title: "הבאת ביכורים (טקסי קיבוצים)", icon: "🚜", origin: "בעבר הביאו פירות לבית המקדש. כיום, במיוחד בקיבוצים ובמושבים, עורכים טקסי הבאת ביכורים המציגים את התוצרת החקלאית של השנה ואת התינוקות שנולדו! כסמל להתחדשות והודיה.", question: "על איזה הישג או הצלחה שלכם מהשנה האחרונה הייתם רוצים להגיד 'תודה'?" }
+        ];
+
+        // --- Components ---
+
+        // 1. Navbar
+        const Navbar = ({ activeTab, setActiveTab }) => {
+            const tabs = [
+                { id: 'intro', label: 'מבוא', icon: 'fa-home' },
+                { id: 'names', label: 'שמות החג', icon: 'fa-tag' },
+                { id: 'customs', label: 'מנהגים', icon: 'fa-star' },
+                { id: 'games', label: 'זמן לשחק', icon: 'fa-gamepad' },
+                { id: 'creative', label: 'יצירה וסיכום', icon: 'fa-paint-brush' },
+            ];
+
+            return (
+                <nav className="bg-white shadow-md sticky top-0 z-50">
+                    <div className="max-w-6xl mx-auto px-4">
+                        <div className="flex justify-between items-center py-4">
+                            <div className="flex items-center gap-2 text-brand-dark font-bold text-xl md:text-2xl">
+                                <i className="fa-solid fa-wheat-awn text-wheat-DEFAULT"></i>
+                                <span>מרחב שבועות</span>
+                            </div>
+                            
+                            {/* Desktop Nav */}
+                            <div className="hidden md:flex space-x-1 space-x-reverse">
+                                {tabs.map(tab => (
+                                    <button 
+                                        key={tab.id}
+                                        onClick={() => setActiveTab(tab.id)}
+                                        className={`px-4 py-2 rounded-lg font-medium transition-colors ${activeTab === tab.id ? 'bg-brand-light text-brand-dark border-b-2 border-brand-DEFAULT' : 'text-gray-600 hover:bg-gray-100 hover:text-brand-DEFAULT'}`}
+                                    >
+                                        <i className={`fas ${tab.icon} ml-2`}></i> {tab.label}
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* Mobile Nav Dropdown (simplified) */}
+                            <div className="md:hidden flex overflow-x-auto pb-2 -mb-2 space-x-2 space-x-reverse snap-x">
+                                {tabs.map(tab => (
+                                    <button 
+                                        key={tab.id}
+                                        onClick={() => setActiveTab(tab.id)}
+                                        className={`shrink-0 snap-center px-3 py-2 rounded-full text-sm font-medium transition-colors border ${activeTab === tab.id ? 'bg-brand-DEFAULT text-white border-brand-DEFAULT' : 'bg-white text-gray-600 border-gray-200'}`}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </nav>
+            );
+        };
+
+        // 2. Intro Section
+        const IntroSection = () => (
+            <div className="fade-in space-y-8">
+                <div className="relative rounded-3xl overflow-hidden bg-brand-light border-2 border-brand-DEFAULT shadow-lg flex flex-col md:flex-row items-center p-8 gap-8">
+                    <div className="flex-1 text-center md:text-right space-y-4">
+                        <h1 className="text-4xl md:text-5xl font-bold text-brand-dark mb-4">ברוכים הבאים למרחב שבועות! 🌾</h1>
+                        <p className="text-lg text-gray-700 leading-relaxed">
+                            חג השבועות הוא לא רק חג של גבינות ועוגות... הוא אחד משלושת הרגלים, חג שמחבר בין האדמה והטבע (קציר החיטים) לבין הרוח והמשמעות (קבלת התורה).
+                        </p>
+                        <p className="text-lg text-gray-700 leading-relaxed">
+                            במרחב הזה נצא למסע קצר כדי לגלות למה יש לו כל כך הרבה שמות, מה עומד מאחורי המנהגים המיוחדים, ואיך כל זה קשור לחיים שלנו היום.
+                        </p>
+                        <div className="pt-4 inline-block">
+                            <span className="bg-wheat-light text-wheat-dark px-4 py-2 rounded-full font-bold shadow-sm">
+                                <i className="fa-solid fa-lightbulb ml-2"></i> מתחילים לגלות
+                            </span>
+                        </div>
+                    </div>
+                    <div className="flex-1 flex justify-center">
+                        {/* CSS Illustration instead of image */}
+                        <div className="relative w-64 h-64 bg-white rounded-full shadow-2xl flex items-center justify-center border-4 border-wheat-DEFAULT border-dashed">
+                            <div className="text-9xl relative z-10 hover:scale-110 transition-transform duration-300">🏔️</div>
+                            <div className="absolute text-5xl -top-4 -right-4 rotate-12">🌸</div>
+                            <div className="absolute text-5xl bottom-4 -left-4 -rotate-12">📜</div>
+                            <div className="absolute text-5xl top-1/2 -right-8">🧀</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-6">
+                    <div className="glass-panel p-6 rounded-2xl border-t-4 border-brand-DEFAULT flex flex-col">
+                        <h3 className="text-xl font-bold text-brand-dark mb-3"><i className="fa-solid fa-video ml-2"></i> רגע של צפייה</h3>
+                        <div className="bg-gray-200 rounded-xl w-full aspect-video relative overflow-hidden mb-3 shadow-inner">
+                            <iframe 
+                                className="absolute inset-0 w-full h-full"
+                                src="https://www.youtube.com/embed/EyHb2f1nZac" 
+                                title="סרטון חג שבועות" 
+                                frameBorder="0" 
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                                allowFullScreen
+                            ></iframe>
+                        </div>
+                        <p className="text-sm text-gray-600">צפו בסרטון הקצר כדי להיכנס לאווירת החג וללמוד דברים מעניינים.</p>
+                    </div>
+
+                    <div className="glass-panel p-6 rounded-2xl border-t-4 border-wheat-DEFAULT">
+                        <h3 className="text-xl font-bold text-wheat-dark mb-3"><i className="fa-solid fa-question-circle ml-2"></i> הידעת?</h3>
+                        <ul className="space-y-4">
+                            <li className="flex items-start">
+                                <i className="fa-solid fa-check text-brand-DEFAULT mt-1 ml-3"></i>
+                                <span><strong>חג ללא תאריך?</strong> שבועות הוא החג היחיד בתורה שאין לו תאריך מדויק (כמו י"ד בניסן לפסח). הוא נחגג פשוט ביום ה-50 מתחילת ספירת העומר!</span>
+                            </li>
+                            <li className="flex items-start">
+                                <i className="fa-solid fa-check text-brand-DEFAULT mt-1 ml-3"></i>
+                                <span><strong>ספר הספרים:</strong> על פי המסורת, לא רק התורה ניתנה בשבועות, אלא גם נולד ומת דוד המלך.</span>
+                            </li>
+                        </ul>
+                        <div className="mt-6 bg-brand-light p-4 rounded-lg flex items-center gap-4">
+                             <i className="fa-solid fa-music text-brand-dark text-2xl"></i>
+                             <div>
+                                 <h4 className="font-bold text-sm text-brand-dark">שיר לחג</h4>
+                                 <p className="text-xs text-gray-600">"פטיש, מסמר, ניקח מהר..." אה רגע, זה סוכות! "סלינו על כתפינו" - שיר ביכורים.</p>
+                             </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        // 3. Names Section
+        const NamesSection = () => (
+            <div className="fade-in space-y-6">
+                <div className="text-center max-w-2xl mx-auto mb-8">
+                    <h2 className="text-3xl font-bold text-brand-dark mb-4">לכל איש יש שם... ולשבועות יש חמישה!</h2>
+                    <p className="text-gray-700">לחג השבועות יש שמות רבים, וכל שם מציג זווית אחרת של החג - חקלאית, היסטורית או רוחנית. גלו את המשמעות מאחורי כל שם.</p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {holidayNames.map(hn => (
+                        <div key={hn.id} className="glass-panel rounded-2xl p-6 hover-lift flex flex-col h-full border-b-4 border-brand-DEFAULT relative overflow-hidden">
+                            <div className="absolute top-0 right-0 w-16 h-16 bg-brand-light rounded-bl-full flex items-center justify-center p-2 pr-4 pt-4">
+                                <span className="emoji-icon text-2xl">{hn.icon}</span>
+                            </div>
+                            <h3 className="text-xl font-bold text-gray-800 mb-3 mt-2">{hn.name}</h3>
+                            <p className="text-gray-600 mb-4 flex-grow">{hn.desc}</p>
+                            <div className="bg-gray-50 p-3 rounded-lg border border-gray-100 mb-3">
+                                <p className="text-sm font-serif text-brand-dark"><i className="fa-solid fa-quote-right ml-2 opacity-50"></i>{hn.verse}</p>
+                            </div>
+                            <div className="bg-wheat-light/50 p-3 rounded-lg text-sm text-gray-700">
+                                <strong className="text-wheat-dark block mb-1"><i className="fa-solid fa-lightbulb ml-1"></i> בחיים שלנו:</strong>
+                                {hn.example}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+
+        // 4. Customs Section
+        const CustomsSection = () => (
+            <div className="fade-in space-y-6">
+                 <div className="text-center max-w-2xl mx-auto mb-8">
+                    <h2 className="text-3xl font-bold text-brand-dark mb-4">מנהגי החג - לא רק עוגת גבינה</h2>
+                    <p className="text-gray-700">מסורות שעברו מדור לדור הופכות כל חג למיוחד. קראו על המנהגים, ונסו לחשוב איך הם מתחברים לחיים שלכם.</p>
+                </div>
+
+                <div className="space-y-6">
+                    {customs.map((custom, idx) => (
+                        <div key={idx} className="glass-panel rounded-2xl overflow-hidden flex flex-col md:flex-row hover-lift">
+                            {/* שונה text-white ל- text-black */}
+                            <div className="bg-brand-DEFAULT text-black md:w-48 flex flex-col items-center justify-center p-6 text-center">
+                                <span className="text-5xl mb-3 drop-shadow-md">{custom.icon}</span>
+                                <h3 className="font-bold text-lg">{custom.title}</h3>
+                            </div>
+                            <div className="p-6 flex-1 flex flex-col justify-center">
+                                <h4 className="text-brand-dark font-bold mb-2"><i className="fa-solid fa-book-open ml-2"></i> מקור המנהג:</h4>
+                                <p className="text-gray-700 mb-4">{custom.origin}</p>
+                                <div className="bg-amber-50 p-4 rounded-xl border border-amber-200">
+                                    <h4 className="text-amber-800 font-bold mb-1"><i className="fa-solid fa-comment-dots ml-2"></i> נקודה למחשבה:</h4>
+                                    <p className="text-gray-700">{custom.question}</p>
+                                    <div className="mt-3 relative">
+                                         <input type="text" placeholder="כתבו כאן את התשובה שלכם (למחשבה בלבד)..." className="w-full bg-white border border-gray-300 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-brand-DEFAULT text-sm" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+
+        // 5. Interactive Games Section
+        const GamesSection = () => {
+            const [gameTab, setGameTab] = useState('quiz');
+
+            return (
+                <div className="fade-in">
+                    <div className="flex justify-center mb-6">
+                        <div className="bg-white rounded-full p-1 shadow-sm inline-flex border border-gray-200">
+                            <button onClick={() => setGameTab('quiz')} className={`px-4 py-2 rounded-full text-sm font-bold transition-all ${gameTab === 'quiz' ? 'bg-brand-DEFAULT text-white shadow-md' : 'text-gray-600 hover:bg-gray-100'}`}>חידון אמריקאי</button>
+                            <button onClick={() => setGameTab('match')} className={`px-4 py-2 rounded-full text-sm font-bold transition-all ${gameTab === 'match' ? 'bg-brand-DEFAULT text-white shadow-md' : 'text-gray-600 hover:bg-gray-100'}`}>משחק התאמה</button>
+                            <button onClick={() => setGameTab('escape')} className={`px-4 py-2 rounded-full text-sm font-bold transition-all ${gameTab === 'escape' ? 'bg-amber-500 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100'}`}>קוד הבריחה!</button>
+                        </div>
+                    </div>
+
+                    <div className="glass-panel p-6 md:p-8 rounded-3xl min-h-[400px]">
+                        {gameTab === 'quiz' && <QuizGame />}
+                        {gameTab === 'match' && <MatchingGame />}
+                        {gameTab === 'escape' && <EscapeRoom />}
+                    </div>
+                </div>
+            );
+        };
+
+        // --- Game Sub-Components ---
+        
+        const QuizGame = () => {
+            const questions = [
+                { q: "איזה מהשמות הבאים הוא לא אחד משמות חג השבועות?", options: ["חג הקציר", "יום הביכורים", "חג האסיף", "עצרת"], answer: 2 }, // חג האסיף זה סוכות
+                { q: "מדוע נהוג להישאר ערים בליל שבועות?", options: ["כדי להכין עוגות גבינה", "כתיקון לכך שבני ישראל ישנו לפני מתן תורה", "כי הלילות קצרים בקיץ", "כדי לקבל את פני דוד המלך"], answer: 1 },
+                { q: "איזו מגילה קוראים בחג השבועות?", options: ["מגילת אסתר", "מגילת איכה", "מגילת שיר השירים", "מגילת רות"], answer: 3 },
+                { q: "כמה ימים סופרים בספירת העומר לפני שבועות?", options: ["40 ימים", "49 ימים", "30 ימים", "7 ימים"], answer: 1 }, // שונה מ-50 כדי למנוע בלבול
+                { q: "מה נהוג לאכול במיוחד בחג השבועות?", options: ["בשר צלי", "מאכלי חלב", "סופגניות", "מצות"], answer: 1 },
+                { q: "איזה אירוע היסטורי מרכזי מציינים בחג 'מתן תורה'?", options: ["יציאת מצרים", "בניית המשכן", "קבלת עשרת הדיברות בהר סיני", "הכניסה לארץ ישראל"], answer: 2 },
+                { q: "מי הייתה סבתא-רבתא של דוד המלך, שאת סיפורה קוראים בחג?", options: ["שרה", "רחל", "מרים", "רות"], answer: 3 },
+                { q: "מהם 'ביכורים'?", options: ["הילדים הבכורים במשפחה", "הפירות הראשונים שמבשילים במטע", "השירים הראשונים ששרים בחג", "תפילות בוקר מוקדמות"], answer: 1 },
+                { q: "מאיזה מ'שבעת המינים' היו מביאים את מנחת 'שתי הלחם' למקדש בשבועות?", options: ["גפן", "תאנה", "חיטה", "זית"], answer: 2 },
+                { q: "על פי האגדה, הר סיני היבש לבלב לקראת מתן תורה. איזה מנהג נוצר בעקבות זאת?", options: ["אכילת פירות יבשים", "קישוט הבית בירק ופרחים", "לבישת בגדים לבנים", "הדלקת מדורות"], answer: 1 }
+            ];
+            const [currentQ, setCurrentQ] = useState(0);
+            const [score, setScore] = useState(0);
+            const [showResult, setShowResult] = useState(false);
+            const [selectedIdx, setSelectedIdx] = useState(null);
+
+            const handleAnswer = (idx) => {
+                setSelectedIdx(idx);
+                setTimeout(() => {
+                    if (idx === questions[currentQ].answer) setScore(score + 1);
+                    if (currentQ < questions.length - 1) {
+                        setCurrentQ(currentQ + 1);
+                        setSelectedIdx(null);
+                    } else {
+                        setShowResult(true);
+                    }
+                }, 800);
+            };
+
+            if (showResult) {
+                return (
+                    <div className="text-center space-y-4 fade-in py-10">
+                        <div className="text-6xl mb-4">{score === questions.length ? '🏆' : '👍'}</div>
+                        <h3 className="text-2xl font-bold text-brand-dark">סיימתם את החידון!</h3>
+                        <p className="text-xl">הציון שלכם: {score} מתוך {questions.length}</p>
+                        <button onClick={() => { setCurrentQ(0); setScore(0); setShowResult(false); setSelectedIdx(null); }} className="mt-4 bg-brand-DEFAULT hover:bg-brand-dark text-white font-bold py-2 px-6 rounded-full transition-colors">שחקו שוב</button>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="fade-in max-w-2xl mx-auto">
+                    <div className="flex justify-between items-center mb-6 text-sm font-bold text-gray-500">
+                        <span>שאלה {currentQ + 1} מתוך {questions.length}</span>
+                        <span>ציון: {score}</span>
+                    </div>
+                    <h3 className="text-xl md:text-2xl font-bold text-gray-800 mb-6">{questions[currentQ].q}</h3>
+                    <div className="space-y-3">
+                        {questions[currentQ].options.map((opt, idx) => (
+                            <button 
+                                key={idx} 
+                                onClick={() => handleAnswer(idx)}
+                                disabled={selectedIdx !== null}
+                                className={`w-full text-right p-4 rounded-xl border-2 transition-all duration-300 font-medium text-lg
+                                    ${selectedIdx === null ? 'bg-white border-gray-200 hover:border-brand-DEFAULT hover:bg-brand-light' : 
+                                      selectedIdx === idx ? 
+                                        (idx === questions[currentQ].answer ? 'bg-green-100 border-green-500 text-green-800' : 'bg-red-100 border-red-500 text-red-800') 
+                                        : (idx === questions[currentQ].answer ? 'bg-green-100 border-green-500 text-green-800' : 'bg-gray-50 border-gray-200 opacity-50')
+                                    }`}
+                            >
+                                {opt}
+                                {selectedIdx !== null && idx === questions[currentQ].answer && <i className="fa-solid fa-check text-green-500 float-left mt-1"></i>}
+                                {selectedIdx === idx && idx !== questions[currentQ].answer && <i className="fa-solid fa-times text-red-500 float-left mt-1"></i>}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        const MatchingGame = () => {
+            const pairs = [
+                { id: 1, name: "חג הקציר", meaning: "החג חל בתחילת קציר החיטים" },
+                { id: 2, name: "יום הביכורים", meaning: "הבאת הפירות הראשונים לבית המקדש" },
+                { id: 3, name: "עצרת", meaning: "סיום וחתימה של תקופת הפסח (לפי חז״ל)" },
+                { id: 4, name: "חג מתן תורה", meaning: "היום שבו עם ישראל קיבל את התורה" }
+            ];
+            
+            // Randomize on mount
+            const [names, setNames] = useState([]);
+            const [meanings, setMeanings] = useState([]);
+            
+            useEffect(() => {
+                setNames([...pairs].sort(() => Math.random() - 0.5).map(p => ({id: p.id, text: p.name, type: 'name'})));
+                setMeanings([...pairs].sort(() => Math.random() - 0.5).map(p => ({id: p.id, text: p.meaning, type: 'meaning'})));
+            }, []);
+
+            const [selectedName, setSelectedName] = useState(null);
+            const [selectedMeaning, setSelectedMeaning] = useState(null);
+            const [matchedIds, setMatchedIds] = useState([]);
+
+            const handleSelect = (item, type) => {
+                if (matchedIds.includes(item.id)) return;
+
+                if (type === 'name') setSelectedName(item);
+                else setSelectedMeaning(item);
+            };
+
+            useEffect(() => {
+                if (selectedName && selectedMeaning) {
+                    if (selectedName.id === selectedMeaning.id) {
+                        setMatchedIds([...matchedIds, selectedName.id]);
+                        setSelectedName(null);
+                        setSelectedMeaning(null);
+                    } else {
+                        // Wrong match
+                        setTimeout(() => {
+                            setSelectedName(null);
+                            setSelectedMeaning(null);
+                        }, 800);
+                    }
+                }
+            }, [selectedName, selectedMeaning]);
+
+            const isSolved = matchedIds.length === pairs.length;
+
+            return (
+                <div className="fade-in text-center">
+                    <h3 className="text-2xl font-bold text-brand-dark mb-2">מצאו את ההתאמה!</h3>
+                    <p className="text-gray-600 mb-6">לחצו על שם חג מצד ימין ועל המשמעות המתאימה לו מצד שמאל.</p>
+                    
+                    {isSolved ? (
+                        <div className="py-10 fade-in">
+                            <div className="text-6xl mb-4">🧩</div>
+                            <h3 className="text-2xl font-bold text-green-600">כל הכבוד! התאמתם הכל נכון!</h3>
+                            <button onClick={() => {
+                                setMatchedIds([]);
+                                setNames([...pairs].sort(() => Math.random() - 0.5).map(p => ({id: p.id, text: p.name, type: 'name'})));
+                                setMeanings([...pairs].sort(() => Math.random() - 0.5).map(p => ({id: p.id, text: p.meaning, type: 'meaning'})));
+                            }} className="mt-6 bg-brand-DEFAULT text-white px-6 py-2 rounded-full">שחקו שוב</button>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-2 gap-4 md:gap-8 max-w-3xl mx-auto">
+                            {/* Names Column */}
+                            <div className="space-y-3">
+                                <h4 className="font-bold text-lg text-gray-700 mb-4 border-b pb-2">שם החג</h4>
+                                {names.map((item, idx) => {
+                                    const isMatched = matchedIds.includes(item.id);
+                                    const isSelected = selectedName?.id === item.id;
+                                    const isWrong = selectedName && selectedMeaning && isSelected && selectedName.id !== selectedMeaning.id;
+                                    
+                                    let btnClass = "bg-white border-gray-200 text-gray-800 hover:border-brand-DEFAULT";
+                                    if (isMatched) btnClass = "bg-green-100 border-green-500 text-green-800 opacity-60 cursor-not-allowed";
+                                    else if (isWrong) btnClass = "bg-red-100 border-red-500 text-red-800 shake";
+                                    else if (isSelected) btnClass = "bg-brand-light border-brand-DEFAULT text-brand-dark ring-2 ring-brand-DEFAULT shadow-md";
+
+                                    return (
+                                        <button key={`n-${idx}`} onClick={() => handleSelect(item, 'name')} className={`w-full p-4 rounded-xl border-2 transition-all font-medium text-right ${btnClass}`}>
+                                            {item.text}
+                                            {isMatched && <i className="fa-solid fa-check float-left text-green-500 mt-1"></i>}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            {/* Meanings Column */}
+                            <div className="space-y-3">
+                                <h4 className="font-bold text-lg text-gray-700 mb-4 border-b pb-2">משמעות</h4>
+                                {meanings.map((item, idx) => {
+                                    const isMatched = matchedIds.includes(item.id);
+                                    const isSelected = selectedMeaning?.id === item.id;
+                                    const isWrong = selectedName && selectedMeaning && isSelected && selectedName.id !== selectedMeaning.id;
+                                    
+                                    let btnClass = "bg-white border-gray-200 text-gray-800 hover:border-brand-DEFAULT";
+                                    if (isMatched) btnClass = "bg-green-100 border-green-500 text-green-800 opacity-60 cursor-not-allowed";
+                                    else if (isWrong) btnClass = "bg-red-100 border-red-500 text-red-800 shake";
+                                    else if (isSelected) btnClass = "bg-brand-light border-brand-DEFAULT text-brand-dark ring-2 ring-brand-DEFAULT shadow-md";
+
+                                    return (
+                                        <button key={`m-${idx}`} onClick={() => handleSelect(item, 'meaning')} className={`w-full p-4 rounded-xl border-2 transition-all text-sm md:text-base text-right ${btnClass}`}>
+                                            {item.text}
+                                            {isMatched && <i className="fa-solid fa-check float-left text-green-500 mt-1"></i>}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const EscapeRoom = () => {
+            const [step, setStep] = useState(0);
+            const [code, setCode] = useState(['', '', '']);
+            const [unlocked, setUnlocked] = useState(false);
+            const [error, setError] = useState(false);
+
+            const correctCode = ['3', '5', '7']; // 3 רגלים, 5 שמות, 7 מינים
+
+            const handleCheck = () => {
+                if (code[0] === '3' && code[1] === '5' && code[2] === '7') {
+                    setUnlocked(true);
+                    setError(false);
+                } else {
+                    setError(true);
+                    setTimeout(() => setError(false), 2000);
+                }
+            };
+
+            const handleInput = (index, value) => {
+                if (value.length > 1) return; // Only 1 digit
+                if (!/^\d*$/.test(value)) return; // Only numbers
+                
+                const newCode = [...code];
+                newCode[index] = value;
+                setCode(newCode);
+
+                // Auto focus next
+                if (value && index < 2) {
+                    const nextInput = document.getElementById(`digit-${index + 1}`);
+                    if (nextInput) nextInput.focus();
+                }
+            };
+
+            if (unlocked) {
+                return (
+                    <div className="text-center py-10 fade-in bg-amber-50 rounded-2xl border-2 border-amber-200">
+                        <div className="text-6xl mb-4">🔓🏆</div>
+                        <h3 className="text-3xl font-bold text-amber-600 mb-2">הקוד פוצח בהצלחה!</h3>
+                        <p className="text-lg text-gray-700">כל הכבוד, סוכנים! הוכחתם ידע מרשים במנהגי החג.</p>
+                        <p className="text-md text-gray-500 mt-4">הקוד 3-5-7 מסמל: 3 רגלים, 5 שמות לחג, 7 המינים.</p>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="fade-in max-w-xl mx-auto text-center">
+                    <div className="bg-gray-800 text-white p-6 rounded-t-2xl">
+                        <i className="fa-solid fa-lock text-4xl mb-3 text-amber-400"></i>
+                        <h3 className="text-2xl font-bold">חדר הבריחה: קוד הביכורים</h3>
+                        <p className="text-gray-300 mt-2 text-sm">ענו על החידות כדי למצוא את 3 הספרות של המנעול!</p>
+                    </div>
+                    
+                    <div className="bg-white border-x-2 border-b-2 border-gray-200 rounded-b-2xl p-6 shadow-sm">
+                        <div className="space-y-4 mb-8 text-right bg-gray-50 p-4 rounded-xl border border-gray-100">
+                            <p className="font-medium"><span className="bg-gray-200 text-gray-800 w-6 h-6 inline-flex justify-center items-center rounded-full ml-2">1</span> הספרה הראשונה: כמה 'רגלים' (חגים של עלייה לרגל) יש בשנה? (פסח, שבועות, סוכות)</p>
+                            <p className="font-medium"><span className="bg-gray-200 text-gray-800 w-6 h-6 inline-flex justify-center items-center rounded-full ml-2">2</span> הספרה השנייה: כמה שמות מרכזיים יש לחג השבועות?</p>
+                            <p className="font-medium"><span className="bg-gray-200 text-gray-800 w-6 h-6 inline-flex justify-center items-center rounded-full ml-2">3</span> הספרה השלישית: כמה 'מינים' התברכה בהם ארץ ישראל? (חיטה, שעורה, גפן, תאנה, רימון, זית ודבש)</p>
+                        </div>
+
+                        <div className="flex justify-center gap-4 mb-6" dir="ltr">
+                            {[0, 1, 2].map(i => (
+                                <input 
+                                    key={i}
+                                    id={`digit-${i}`}
+                                    type="text" 
+                                    maxLength="1"
+                                    value={code[i]}
+                                    onChange={(e) => handleInput(i, e.target.value)}
+                                    className={`w-16 h-20 text-center text-4xl font-bold border-4 rounded-xl focus:outline-none transition-colors ${error ? 'border-red-500 bg-red-50' : 'border-gray-300 focus:border-amber-500 focus:bg-amber-50'}`}
+                                />
+                            ))}
+                        </div>
+
+                        {error && <p className="text-red-500 font-bold mb-4 shake">הקוד שגוי, נסו שוב!</p>}
+
+                        <button 
+                            onClick={handleCheck}
+                            className="bg-gray-800 hover:bg-gray-900 text-white text-xl font-bold py-3 px-10 rounded-full transition-all shadow-md hover:shadow-lg hover:scale-105"
+                        >
+                            פתיחת המנעול <i className="fa-solid fa-key ml-2"></i>
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        // 6. Creative & Summary Section
+        const CreativeSection = () => {
+            const [name, setName] = useState('');
+            const [showCert, setShowCert] = useState(false);
+
+            const printCert = () => {
+                window.print();
+            };
+
+            return (
+                <div className="fade-in space-y-8">
+                    <div className="grid md:grid-cols-2 gap-6 mb-8">
+                        {/* Writing Task */}
+                        <div className="glass-panel p-6 rounded-2xl border-t-4 border-brand-DEFAULT">
+                            <h3 className="text-xl font-bold text-brand-dark mb-3"><i className="fa-solid fa-pencil-alt ml-2"></i> המנהג שלי</h3>
+                            <p className="text-gray-700 text-sm mb-4">למדנו על המון מנהגים: מאכלי חלב, קישוט בירק, למידה כל הלילה (תיקון), הבאת ביכורים וקריאת מגילת רות.</p>
+                            <label className="block text-gray-800 font-medium mb-2">איזה מנהג הכי מתאים לאופי שלכם, ולמה?</label>
+                            <textarea 
+                                className="w-full border-2 border-gray-200 rounded-xl p-3 focus:border-brand-DEFAULT focus:outline-none resize-none h-32" 
+                                placeholder="למשל: 'הכי אהבתי את תיקון ליל שבועות כי אני אוהב/ת להישאר ער/ה בלילה וללמוד דברים חדשים עם חברים...'"
+                            ></textarea>
+                            <button className="mt-3 bg-brand-light text-brand-dark border border-brand-DEFAULT font-medium py-1 px-4 rounded-lg hover:bg-brand-DEFAULT hover:text-white transition-colors text-sm">שמירת תשובה במחברת</button>
+                        </div>
+
+                        {/* Summary */}
+                        <div className="glass-panel p-6 rounded-2xl bg-gradient-to-br from-wheat-light to-white">
+                            <h3 className="text-xl font-bold text-wheat-dark mb-3"><i className="fa-solid fa-clipboard-check ml-2"></i> סיכום קצר</h3>
+                            <p className="text-gray-800 mb-2 font-medium">מה למדנו היום?</p>
+                            <ul className="list-disc list-inside text-gray-700 space-y-2 text-sm leading-relaxed">
+                                <li>חג השבועות חותם את ספירת העומר ואין לו תאריך קבוע בתורה אלא חל ביום ה-50.</li>
+                                <li>יש לו שמות רבים המדגישים צדדים שונים: חקלאות (קציר, ביכורים) ומסורת רוחנית (מתן תורה).</li>
+                                <li>מנהגי החג (גבינות, פרחים, למידה בלילה) עוזרים לנו לחוות את החג בצורה חושית וחינוכית.</li>
+                            </ul>
+                            <div className="mt-4 text-center">
+                                <span className="text-3xl">🌾📖🧀</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Certificate Generator */}
+                    <div className="glass-panel p-8 rounded-3xl text-center max-w-2xl mx-auto shadow-lg border-2 border-brand-light">
+                        {!showCert ? (
+                            <div className="space-y-4">
+                                <div className="text-5xl mb-2">🏅</div>
+                                <h3 className="text-2xl font-bold text-gray-800">קבלת תג סיום!</h3>
+                                <p className="text-gray-600">סיימתם את הפעילות במרחב בהצלחה. הזינו את שמכם לקבלת התעודה הדיגיטלית.</p>
+                                <div className="flex justify-center mt-4">
+                                    <input 
+                                        type="text" 
+                                        placeholder="הקלידו שם פרטי ומשפחה..." 
+                                        value={name}
+                                        onChange={(e) => setName(e.target.value)}
+                                        className="border-2 border-gray-300 rounded-r-full px-4 py-2 w-64 focus:outline-none focus:border-brand-DEFAULT"
+                                    />
+                                    <button 
+                                        onClick={() => name.trim() && setShowCert(true)}
+                                        className={`px-6 py-2 rounded-l-full font-bold text-white transition-colors ${name.trim() ? 'bg-brand-DEFAULT hover:bg-brand-dark' : 'bg-gray-300 cursor-not-allowed'}`}
+                                    >
+                                        הנפק תעודה
+                                    </button>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="fade-in print-area" id="certificate">
+                                <div className="border-[10px] border-double border-wheat-DEFAULT p-8 rounded-xl bg-white relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 w-32 h-32 bg-brand-light rounded-bl-full opacity-50 z-0"></div>
+                                    <div className="absolute bottom-0 left-0 w-32 h-32 bg-wheat-light rounded-tr-full opacity-50 z-0"></div>
+                                    
+                                    <div className="relative z-10 space-y-6">
+                                        <div className="text-6xl text-brand-DEFAULT">
+                                            <i className="fa-solid fa-award drop-shadow-md"></i>
+                                        </div>
+                                        <h2 className="text-4xl font-bold text-brand-dark font-serif tracking-wide">תעודת הצטיינות</h2>
+                                        <p className="text-xl text-gray-600">מוענקת בזאת ל:</p>
+                                        <p className="text-4xl font-bold text-amber-600 border-b-2 border-gray-200 inline-block pb-2 px-10">{name}</p>
+                                        <p className="text-lg text-gray-700 max-w-md mx-auto leading-relaxed">
+                                            על השתתפות פעילה, למידה וגילוי סקרנות במרחב הדיגיטלי בנושא חג השבועות, שמותיו ומנהגיו.
+                                        </p>
+                                        <div className="flex justify-center gap-8 mt-6 pt-6 border-t border-gray-100 text-sm text-gray-500 font-medium">
+                                            <div className="flex flex-col items-center">
+                                                <span>חג שמח!</span>
+                                                <span className="text-xl mt-1">🌾</span>
+                                            </div>
+                                            <div className="flex flex-col items-center border-r pr-8">
+                                                <span>{new Date().toLocaleDateString('he-IL')}</span>
+                                                <span className="text-xl mt-1">📅</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button onClick={printCert} className="mt-6 bg-gray-800 text-white px-6 py-2 rounded-full font-medium hover:bg-black transition flex items-center justify-center mx-auto gap-2 no-print">
+                                    <i className="fa-solid fa-print"></i> הדפסה / שמירה כ-PDF
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // --- Main App Component ---
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('intro');
+
+            // Simple CSS inside component for print
+            useEffect(() => {
+                const style = document.createElement('style');
+                style.innerHTML = `
+                    @media print {
+                        body * { visibility: hidden; }
+                        #certificate, #certificate * { visibility: visible; }
+                        #certificate { position: absolute; left: 0; top: 0; width: 100%; }
+                        .no-print { display: none !important; }
+                    }
+                `;
+                document.head.appendChild(style);
+                return () => document.head.removeChild(style);
+            }, []);
+
+            return (
+                <div className="min-h-screen pb-12 font-sans text-right" dir="rtl">
+                    <Navbar activeTab={activeTab} setActiveTab={setActiveTab} />
+                    
+                    <main className="max-w-6xl mx-auto px-4 mt-8">
+                        {activeTab === 'intro' && <IntroSection />}
+                        {activeTab === 'names' && <NamesSection />}
+                        {activeTab === 'customs' && <CustomsSection />}
+                        {activeTab === 'games' && <GamesSection />}
+                        {activeTab === 'creative' && <CreativeSection />}
+                    </main>
+
+                    <footer className="max-w-6xl mx-auto px-4 mt-16 text-center text-gray-500 text-sm">
+                        <p>נוצר באהבה עבור תלמידי כיתות ז' • חג שבועות שמח!</p>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
